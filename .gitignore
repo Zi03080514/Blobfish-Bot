@@ -1,0 +1,64 @@
+# ROS 2 (colcon)
+ros2_ws/build/
+ros2_ws/install/
+ros2_ws/log/
+build/
+install/
+log/
+*.bag
+*.db3
+*.mcap
+
+# STM32 / C / C++ / CMake Build Artifacts
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+CTestTestfile.cmake
+Debug/
+Release/
+*.o
+*.obj
+*.d
+*.su
+*.cyclo
+*.elf
+*.bin
+*.hex
+*.map
+*.lst
+*.list
+*.a
+*.so
+
+# STM32CubeMX / CubeIDE
+.mxproject
+.settings/
+*.launch
+
+# IDE & Editor files
+.idea/
+.vscode/
+
+# Language Servers
+.clangd/
+.ccls-cache/
+.cache/
+compile_commands.json
+
+# Python environment and cache
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+venv/
+.venv/
+
+# Temporary & System files
+*~
+*.swp
+*.swo
+*.bak
+*.tmp
+.DS_Store
+Thumbs.db
