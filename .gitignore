@@ -63,5 +63,6 @@ venv/
 .DS_Store
 Thumbs.db
 
-# Internal project notes (local only)
+# Internal project files
 PROJECT_NOTES.md
+.references/
