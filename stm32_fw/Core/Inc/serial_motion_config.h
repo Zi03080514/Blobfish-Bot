@@ -7,7 +7,7 @@
 #ifndef SERIAL_MOTION_CALIBRATED
 #define SERIAL_MOTION_CALIBRATED 1U
 #endif
-#define SERIAL_TRACK_WIDTH_M 0.231f /* Measured contact-center spacing: 23.1 cm. */
+#define SERIAL_TRACK_WIDTH_M 0.188f /* Measured contact-center spacing: 18.8 cm. */
 /* Physical TIM10 sampling interval (100 MHz / 100 / 10000 = 100 Hz).
  * Deliberately independent of the existing PI tuning period macro. */
 #define SERIAL_ENCODER_SAMPLE_PERIOD_S 0.010f

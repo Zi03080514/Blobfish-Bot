@@ -45,6 +45,16 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 # Add sources to executable
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user sources here
+    Core/Src/battery.c
+    Core/Src/byte_ring.c
+    Core/Src/encoder.c
+    Core/Src/motor.c
+    Core/Src/pid.c
+    Core/Src/serial_app.c
+    Core/Src/serial_motion.c
+    Core/Src/serial_protocol.c
+    Core/Src/serial_transport.c
+    Core/Src/wheel_speed.c
 )
 
 # Add include paths

@@ -12,11 +12,10 @@
 #include "battery.h"
 
 /*
- * The divider is three 10 kOhm resistors in the upper arm and one 10 kOhm
- * resistor in the lower arm. These are temporary calibration defaults for a
- * 3S Li-ion battery and should be updated after measuring the real circuit.
+ * The divider is a 47 kOhm resistor in the upper arm and a 10 kOhm resistor in
+ * the lower arm. Update with measured values if tighter calibration is needed.
  */
-#define BATTERY_R_TOP_OHM 30000.0f
+#define BATTERY_R_TOP_OHM 47000.0f
 #define BATTERY_R_BOTTOM_OHM 10000.0f
 #define BATTERY_ADC_VDDA_V 3.3f
 #define BATTERY_ADC_MAX_VALUE 4095.0f
