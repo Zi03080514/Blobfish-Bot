@@ -20,6 +20,7 @@
 #include "main.h"
 #include "adc.h"
 #include "dma.h"
+#include "spi.h"
 #include "tim.h"
 #include "usart.h"
 #include "gpio.h"
@@ -31,6 +32,8 @@
 #include "wheel_speed.h"
 #include "battery.h"
 #include "serial_app.h"
+#include "serial_motion_config.h"
+#include "lsm6dsox_lite.h"
 #include "dma.h"
 /* USER CODE END Includes */
 
@@ -63,6 +66,7 @@
 
 static encoder_t s_encoder_left;
 static encoder_t s_encoder_right;
+static lsm6dsox_t s_imu;
 
 volatile int32_t cal_left_counts = 0;
 volatile int32_t cal_right_counts = 0;
@@ -121,8 +125,12 @@ int main(void)
   MX_TIM10_Init();
   MX_USART6_UART_Init();
   MX_ADC1_Init();
+  MX_SPI1_Init();
   /* USER CODE BEGIN 2 */
     battery_init(&hadc1);
+    if (lsm6dsox_init(&s_imu, &hspi1, IMU_CS_GPIO_Port, IMU_CS_Pin)) {
+        (void)lsm6dsox_calibrate_gyro_z(&s_imu, 200U);
+    }
     encoder_init(&s_encoder_left, &htim1);
     encoder_init(&s_encoder_right, &htim4);
     encoder_set_wheel_parameters(&s_encoder_left, LEFT_WHEEL_DIAMETER_M, LEFT_COUNTS_PER_WHEEL_REV);
@@ -160,7 +168,7 @@ int main(void)
     motor_direction_right_delta = cal_right_counts - right_before;
     motor_direction_test_stage = 5U;
 #endif
-    (void)serial_app_init(&huart6); /* Failed starts are retried in main. */
+    (void)serial_app_init(&huart6, &s_imu); /* Failed starts are retried in main. */
 
   /* USER CODE END 2 */
 
@@ -235,6 +243,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *p_timer)
 {
     if (p_timer->Instance == TIM10) {
         encoder_sample_all(&s_encoder_left, &s_encoder_right);
+        lsm6dsox_update_integration(&s_imu, SERIAL_ENCODER_SAMPLE_PERIOD_S);
 
       cal_left_counts += encoder_get_speed(&s_encoder_left);
       cal_right_counts += encoder_get_speed(&s_encoder_right);

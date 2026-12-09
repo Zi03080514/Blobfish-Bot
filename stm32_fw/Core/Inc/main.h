@@ -69,6 +69,8 @@ void Error_Handler(void);
 #define MOTOR2_IN1_GPIO_Port GPIOA
 #define MOTOR2_PWM_Pin GPIO_PIN_6
 #define MOTOR2_PWM_GPIO_Port GPIOA
+#define IMU_CS_Pin GPIO_PIN_15
+#define IMU_CS_GPIO_Port GPIOA
 
 /* USER CODE BEGIN Private defines */
 

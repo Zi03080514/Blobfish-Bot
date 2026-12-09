@@ -20,5 +20,6 @@ void serial_parser_init(serial_parser_t *p_parser);
 void serial_parser_reset(serial_parser_t *p_parser);
 int serial_parser_push(serial_parser_t *p_parser, uint8_t value, serial_command_t *p_command);
 int serial_protocol_encode_status(uint8_t p_frame[SERIAL_UPLINK_SIZE], float left_mps,
-                                  float right_mps, uint32_t voltage_mv);
+                                  float right_mps, float yaw_rad, float wz_rad_s,
+                                  uint32_t voltage_mv);
 #endif /* SERIAL_PROTOCOL_H */

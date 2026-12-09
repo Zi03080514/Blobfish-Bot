@@ -89,9 +89,10 @@ int serial_parser_push(serial_parser_t *p_parser, uint8_t value, serial_command_
 }
 
 int serial_protocol_encode_status(uint8_t p_frame[SERIAL_UPLINK_SIZE], float left_mps,
-                                  float right_mps, uint32_t voltage_mv)
+                                  float right_mps, float yaw_rad, float wz_rad_s,
+                                  uint32_t voltage_mv)
 {
-    if (!isfinite(left_mps) || !isfinite(right_mps))
+    if (!isfinite(left_mps) || !isfinite(right_mps) || !isfinite(yaw_rad) || !isfinite(wz_rad_s))
         return 0;
     memset(p_frame, 0, SERIAL_UPLINK_SIZE);
     p_frame[0] = 0xAAU;
@@ -99,7 +100,8 @@ int serial_protocol_encode_status(uint8_t p_frame[SERIAL_UPLINK_SIZE], float lef
     p_frame[2] = 0x02U;
     serial_protocol_write_float(&p_frame[3], left_mps);
     serial_protocol_write_float(&p_frame[7], right_mps);
-    /* Both gyro fields remain positive zero: currently unavailable. */
+    serial_protocol_write_float(&p_frame[11], yaw_rad);
+    serial_protocol_write_float(&p_frame[15], wz_rad_s);
     uint32_t decivolts = voltage_mv >= 25500U ? 255U : (voltage_mv + 50U) / 100U;
     p_frame[19] = (uint8_t)decivolts;
     p_frame[20] = serial_protocol_sum8(p_frame, 20U);

@@ -9,12 +9,14 @@
 static serial_parser_t s_parser;
 static serial_app_diagnostics_t s_diagnostics;
 static uint32_t s_status_tick;
+static const lsm6dsox_t *s_p_imu;
 static const serial_motion_parameters_t s_motion = {
     SERIAL_TRACK_WIDTH_M,      LEFT_WHEEL_DIAMETER_M,      RIGHT_WHEEL_DIAMETER_M,
     LEFT_COUNTS_PER_WHEEL_REV, RIGHT_COUNTS_PER_WHEEL_REV, SERIAL_ENCODER_SAMPLE_PERIOD_S};
 
-HAL_StatusTypeDef serial_app_init(UART_HandleTypeDef *p_uart)
+HAL_StatusTypeDef serial_app_init(UART_HandleTypeDef *p_uart, const lsm6dsox_t *p_imu)
 {
+    s_p_imu = p_imu;
     serial_parser_init(&s_parser);
     memset(&s_diagnostics, 0, sizeof(s_diagnostics));
     s_diagnostics.motion_calibrated =
@@ -71,13 +73,16 @@ void serial_app_poll(void)
         s_status_tick = now; /* Skip missed periods, never burst stale telemetry. */
         uint32_t mask = serial_enter_critical();
         int32_t left = wheel_speed_get_left_actual(), right = wheel_speed_get_right_actual();
+        float yaw_rad = (s_p_imu != NULL) ? lsm6dsox_get_angle_rad(s_p_imu) : 0.0f;
+        float wz_rad_s = (s_p_imu != NULL) ? lsm6dsox_get_gyro_z_rad(s_p_imu) : 0.0f;
         serial_exit_critical(mask);
         float left_mps = 0.0f, right_mps = 0.0f;
         /* Uncalibrated zeros are placeholders, not physical measurements. */
         if (s_diagnostics.motion_calibrated)
             (void)serial_motion_speeds(&s_motion, left, right, &left_mps, &right_mps);
         uint8_t frame[SERIAL_UPLINK_SIZE];
-        if (!serial_protocol_encode_status(frame, left_mps, right_mps, battery_get_voltage_mv()) ||
+        if (!serial_protocol_encode_status(frame, left_mps, right_mps, yaw_rad, wz_rad_s,
+                                           battery_get_voltage_mv()) ||
             serial_transport_send_frame(frame, sizeof(frame)) != HAL_OK)
             ++s_diagnostics.status_enqueue_failures;
     }

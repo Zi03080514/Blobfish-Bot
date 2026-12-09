@@ -48,6 +48,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     Core/Src/battery.c
     Core/Src/byte_ring.c
     Core/Src/encoder.c
+    Core/Src/lsm6dsox_lite.c
     Core/Src/motor.c
     Core/Src/pid.c
     Core/Src/serial_app.c
