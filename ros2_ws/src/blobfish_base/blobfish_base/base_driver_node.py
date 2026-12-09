@@ -25,7 +25,7 @@ class BaseDriverNode(Node):
         self.declare_parameter('tx_rate_hz', 100.0)
         self.declare_parameter('cmd_vel_timeout', 0.5)
         self.declare_parameter('use_imu_yaw', True)
-        self.declare_parameter('wheel_separation', 0.16)
+        self.declare_parameter('wheel_separation', 0.188)
         self.declare_parameter('odom_frame', 'odom')
         self.declare_parameter('base_frame', 'base_link')
         self.declare_parameter('publish_tf', True)
@@ -48,6 +48,7 @@ class BaseDriverNode(Node):
         self._x = 0.0
         self._y = 0.0
         self._yaw = 0.0
+        self._yaw_offset: float | None = None
         self._vx = 0.0
         self._wz = 0.0
         self._voltage = 0.0
@@ -83,9 +84,12 @@ class BaseDriverNode(Node):
                 dt = now - self._last_rx_time
                 if 0.0 < dt < 0.5:
                     if self._use_imu_yaw:
-                        dyaw = normalize_angle(status.yaw - self._yaw)
+                        if self._yaw_offset is None:
+                            self._yaw_offset = status.yaw
+                        rel_yaw = normalize_angle(status.yaw - self._yaw_offset)
+                        dyaw = normalize_angle(rel_yaw - self._yaw)
                         mid_yaw = self._yaw + 0.5 * dyaw
-                        self._yaw = status.yaw
+                        self._yaw = rel_yaw
                         wz = status.wz
                     else:
                         wz = (status.vr - status.vl) / self._wheel_separation
@@ -96,7 +100,8 @@ class BaseDriverNode(Node):
                     self._y += vx * math.sin(mid_yaw) * dt
                     self._wz = wz
             elif self._use_imu_yaw:
-                self._yaw = status.yaw
+                self._yaw_offset = status.yaw
+                self._yaw = 0.0
                 self._wz = status.wz
 
             self._vx = vx
