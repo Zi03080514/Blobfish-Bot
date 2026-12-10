@@ -13,15 +13,21 @@ from launch_ros.substitutions import FindPackageShare
 def generate_launch_description() -> LaunchDescription:
     pkg_share = get_package_share_directory('blobfish_base')
     default_slam_params = os.path.join(pkg_share, 'config', 'slam_toolbox.yaml')
+    default_joy_params = os.path.join(pkg_share, 'config', 'teleop_joy.yaml')
 
     port_arg = DeclareLaunchArgument('port', default_value='/dev/ttyAMA0')
     laser_yaw_arg = DeclareLaunchArgument('laser_yaw', default_value='0.0')
     use_lidar_arg = DeclareLaunchArgument('use_lidar', default_value='true')
     use_slam_arg = DeclareLaunchArgument('use_slam', default_value='true')
     use_foxglove_arg = DeclareLaunchArgument('use_foxglove', default_value='true')
+    use_joy_arg = DeclareLaunchArgument('use_joy', default_value='false')
     slam_params_arg = DeclareLaunchArgument(
         'slam_params_file',
         default_value=default_slam_params,
+    )
+    joy_params_arg = DeclareLaunchArgument(
+        'joy_params_file',
+        default_value=default_joy_params,
     )
 
     base_driver = IncludeLaunchDescription(
@@ -82,16 +88,38 @@ def generate_launch_description() -> LaunchDescription:
         condition=IfCondition(LaunchConfiguration('use_foxglove')),
     )
 
+    joy_node = Node(
+        package='joy',
+        executable='joy_node',
+        name='joy_node',
+        output='screen',
+        parameters=[LaunchConfiguration('joy_params_file')],
+        condition=IfCondition(LaunchConfiguration('use_joy')),
+    )
+
+    teleop_joy_node = Node(
+        package='teleop_twist_joy',
+        executable='teleop_node',
+        name='teleop_twist_joy_node',
+        output='screen',
+        parameters=[LaunchConfiguration('joy_params_file')],
+        condition=IfCondition(LaunchConfiguration('use_joy')),
+    )
+
     return LaunchDescription([
         port_arg,
         laser_yaw_arg,
         use_lidar_arg,
         use_slam_arg,
         use_foxglove_arg,
+        use_joy_arg,
         slam_params_arg,
+        joy_params_arg,
         base_driver,
         base_to_laser_tf,
         rplidar,
         slam_toolbox,
         foxglove_bridge,
+        joy_node,
+        teleop_joy_node,
     ])
