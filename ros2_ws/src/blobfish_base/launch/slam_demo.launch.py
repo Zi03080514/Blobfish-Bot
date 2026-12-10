@@ -5,7 +5,7 @@ from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
+from launch.substitutions import LaunchConfiguration, PathJoinSubstitution, PythonExpression
 from launch_ros.actions import Node
 from launch_ros.substitutions import FindPackageShare
 
@@ -21,6 +21,7 @@ def generate_launch_description() -> LaunchDescription:
     use_slam_arg = DeclareLaunchArgument('use_slam', default_value='true')
     use_foxglove_arg = DeclareLaunchArgument('use_foxglove', default_value='true')
     use_joy_arg = DeclareLaunchArgument('use_joy', default_value='false')
+    use_safety_stop_arg = DeclareLaunchArgument('use_safety_stop', default_value='true')
     slam_params_arg = DeclareLaunchArgument(
         'slam_params_file',
         default_value=default_slam_params,
@@ -97,12 +98,30 @@ def generate_launch_description() -> LaunchDescription:
         condition=IfCondition(LaunchConfiguration('use_joy')),
     )
 
+    safety_stop_node = Node(
+        package='blobfish_base',
+        executable='safety_stop_node',
+        name='safety_stop_node',
+        output='screen',
+        condition=IfCondition(LaunchConfiguration('use_safety_stop')),
+    )
+
     teleop_joy_node = Node(
         package='teleop_twist_joy',
         executable='teleop_node',
         name='teleop_twist_joy_node',
         output='screen',
         parameters=[LaunchConfiguration('joy_params_file')],
+        remappings=[
+            (
+                'cmd_vel',
+                PythonExpression([
+                    "'cmd_vel_raw' if '",
+                    LaunchConfiguration('use_safety_stop'),
+                    "'.lower() == 'true' else 'cmd_vel'",
+                ]),
+            )
+        ],
         condition=IfCondition(LaunchConfiguration('use_joy')),
     )
 
@@ -113,6 +132,7 @@ def generate_launch_description() -> LaunchDescription:
         use_slam_arg,
         use_foxglove_arg,
         use_joy_arg,
+        use_safety_stop_arg,
         slam_params_arg,
         joy_params_arg,
         base_driver,
@@ -120,6 +140,7 @@ def generate_launch_description() -> LaunchDescription:
         rplidar,
         slam_toolbox,
         foxglove_bridge,
+        safety_stop_node,
         joy_node,
         teleop_joy_node,
     ])

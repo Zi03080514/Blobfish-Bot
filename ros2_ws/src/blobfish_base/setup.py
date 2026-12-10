@@ -30,6 +30,7 @@ setup(
     entry_points={
         'console_scripts': [
             'base_driver_node = blobfish_base.base_driver_node:main',
+            'safety_stop_node = blobfish_base.safety_stop_node:main',
         ],
     },
 )
