@@ -14,9 +14,11 @@ def generate_launch_description() -> LaunchDescription:
     pkg_share = get_package_share_directory('blobfish_base')
     default_slam_params = os.path.join(pkg_share, 'config', 'slam_toolbox.yaml')
     default_joy_params = os.path.join(pkg_share, 'config', 'teleop_joy.yaml')
+    urdf_path = os.path.join(pkg_share, 'urdf', 'blobfish_bot.urdf')
+    with open(urdf_path, 'r', encoding='utf-8') as urdf_file:
+        robot_description = urdf_file.read()
 
     port_arg = DeclareLaunchArgument('port', default_value='/dev/ttyAMA0')
-    laser_yaw_arg = DeclareLaunchArgument('laser_yaw', default_value='0.0')
     use_lidar_arg = DeclareLaunchArgument('use_lidar', default_value='true')
     use_slam_arg = DeclareLaunchArgument('use_slam', default_value='true')
     use_foxglove_arg = DeclareLaunchArgument('use_foxglove', default_value='true')
@@ -38,20 +40,12 @@ def generate_launch_description() -> LaunchDescription:
         launch_arguments={'port': LaunchConfiguration('port')}.items(),
     )
 
-    base_to_laser_tf = Node(
-        package='tf2_ros',
-        executable='static_transform_publisher',
-        name='base_to_laser_tf',
-        arguments=[
-            '--x', '-0.04',
-            '--y', '0.0',
-            '--z', '0.145',
-            '--roll', '0.0',
-            '--pitch', '0.0',
-            '--yaw', LaunchConfiguration('laser_yaw'),
-            '--frame-id', 'base_link',
-            '--child-frame-id', 'laser',
-        ],
+    robot_state_publisher = Node(
+        package='robot_state_publisher',
+        executable='robot_state_publisher',
+        name='robot_state_publisher',
+        output='screen',
+        parameters=[{'robot_description': robot_description}],
     )
 
     rplidar = IncludeLaunchDescription(
@@ -127,7 +121,6 @@ def generate_launch_description() -> LaunchDescription:
 
     return LaunchDescription([
         port_arg,
-        laser_yaw_arg,
         use_lidar_arg,
         use_slam_arg,
         use_foxglove_arg,
@@ -136,7 +129,7 @@ def generate_launch_description() -> LaunchDescription:
         slam_params_arg,
         joy_params_arg,
         base_driver,
-        base_to_laser_tf,
+        robot_state_publisher,
         rplidar,
         slam_toolbox,
         foxglove_bridge,
