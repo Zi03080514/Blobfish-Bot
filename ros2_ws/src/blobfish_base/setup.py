@@ -33,6 +33,7 @@ setup(
             'base_driver_node = blobfish_base.base_driver_node:main',
             'safety_stop_node = blobfish_base.safety_stop_node:main',
             'oled_display_node = blobfish_base.oled_display_node:main',
+            'amcl_helper_node = blobfish_base.amcl_helper_node:main',
         ],
     },
 )
