@@ -19,6 +19,7 @@ def generate_launch_description() -> LaunchDescription:
         robot_description = urdf_file.read()
 
     port_arg = DeclareLaunchArgument('port', default_value='/dev/ttyAMA0')
+    use_base_arg = DeclareLaunchArgument('use_base', default_value='true')
     use_lidar_arg = DeclareLaunchArgument('use_lidar', default_value='true')
     use_slam_arg = DeclareLaunchArgument('use_slam', default_value='true')
     use_foxglove_arg = DeclareLaunchArgument('use_foxglove', default_value='true')
@@ -38,6 +39,7 @@ def generate_launch_description() -> LaunchDescription:
             os.path.join(pkg_share, 'launch', 'base_driver.launch.py')
         ),
         launch_arguments={'port': LaunchConfiguration('port')}.items(),
+        condition=IfCondition(LaunchConfiguration('use_base')),
     )
 
     robot_state_publisher = Node(
@@ -121,6 +123,7 @@ def generate_launch_description() -> LaunchDescription:
 
     return LaunchDescription([
         port_arg,
+        use_base_arg,
         use_lidar_arg,
         use_slam_arg,
         use_foxglove_arg,
