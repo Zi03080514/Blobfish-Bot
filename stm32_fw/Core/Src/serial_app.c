@@ -9,6 +9,8 @@
 static serial_parser_t s_parser;
 static serial_app_diagnostics_t s_diagnostics;
 static uint32_t s_status_tick;
+static uint32_t s_last_cmd_tick;
+static uint8_t s_cmd_active;
 static const lsm6dsox_t *s_p_imu;
 static const serial_motion_parameters_t s_motion = {
     SERIAL_TRACK_WIDTH_M,      LEFT_WHEEL_DIAMETER_M,      RIGHT_WHEEL_DIAMETER_M,
@@ -22,6 +24,8 @@ HAL_StatusTypeDef serial_app_init(UART_HandleTypeDef *p_uart, const lsm6dsox_t *
     s_diagnostics.motion_calibrated =
         (uint8_t)(SERIAL_MOTION_CALIBRATED && serial_motion_valid(&s_motion));
     s_status_tick = HAL_GetTick();
+    s_last_cmd_tick = s_status_tick;
+    s_cmd_active = 0U;
     return serial_transport_init(p_uart);
 }
 
@@ -51,6 +55,7 @@ void serial_app_poll(void)
             ++s_diagnostics.commands_received;
         }
     }
+    uint32_t now = HAL_GetTick();
     if (have_candidate) {
         int32_t left = 0, right = 0;
         int converted = s_diagnostics.motion_calibrated &&
@@ -63,12 +68,19 @@ void serial_app_poll(void)
                 ++s_diagnostics.commands_unconfigured;
             else if (!converted)
                 ++s_diagnostics.commands_rejected;
-            else
+            else {
                 wheel_speed_set_target(left, right);
+                s_last_cmd_tick = now;
+                s_cmd_active = 1U;
+            }
         }
         serial_exit_critical(mask);
     }
-    uint32_t now = HAL_GetTick();
+    if (s_cmd_active && (now - s_last_cmd_tick >= SERIAL_CMD_TIMEOUT_MS)) {
+        wheel_speed_set_target(0, 0);
+        s_cmd_active = 0U;
+        ++s_diagnostics.command_timeouts;
+    }
     if (now - s_status_tick >= 10U) {
         s_status_tick = now; /* Skip missed periods, never burst stale telemetry. */
         uint32_t mask = serial_enter_critical();

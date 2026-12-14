@@ -10,19 +10,6 @@ void encoder_init(encoder_t *p_encoder, TIM_HandleTypeDef *p_timer)
 
     p_encoder->p_timer = p_timer;
     p_encoder->speed_pulses = 0;
-    p_encoder->wheel_diameter_m = 0.0f;
-    p_encoder->counts_per_wheel_rev = 0.0f;
-}
-
-void encoder_set_wheel_parameters(encoder_t *p_encoder, float wheel_diameter_m,
-                                  float counts_per_wheel_rev)
-{
-    if (p_encoder == NULL) {
-        return;
-    }
-
-    p_encoder->wheel_diameter_m = wheel_diameter_m;
-    p_encoder->counts_per_wheel_rev = counts_per_wheel_rev;
 }
 
 HAL_StatusTypeDef encoder_start(encoder_t *p_encoder)

@@ -4,9 +4,12 @@
 #include "serial_protocol.h"
 #include "lsm6dsox_lite.h"
 
+#define SERIAL_CMD_TIMEOUT_MS 300U
+
 typedef struct {
     serial_command_t latest_command;
     uint32_t commands_received, commands_unconfigured, commands_rejected;
+    uint32_t command_timeouts;
     uint32_t status_enqueue_failures;
     uint8_t motion_calibrated;
 } serial_app_diagnostics_t;

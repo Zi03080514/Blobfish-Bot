@@ -87,20 +87,6 @@ void wheel_speed_set_target(int32_t left_target, int32_t right_target)
     serial_exit_critical(mask);
 }
 
-void wheel_speed_stop(void)
-{
-    s_left_target_speed = 0;
-    s_right_target_speed = 0;
-    s_left_ramped_target = 0.0f;
-    s_right_ramped_target = 0.0f;
-    s_left_pwm = 0;
-    s_right_pwm = 0;
-
-    pi_reset(&s_left_pi);
-    pi_reset(&s_right_pi);
-    motor_run(0, 0);
-}
-
 void wheel_speed_control10ms(void)
 {
     if ((s_p_left_encoder == 0) || (s_p_right_encoder == 0)) {

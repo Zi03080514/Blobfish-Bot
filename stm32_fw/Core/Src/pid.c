@@ -13,6 +13,16 @@ static float pi_clamp(float value, float minimum, float maximum)
     return value;
 }
 
+static void pi_reset(pi_controller_t *p_pi)
+{
+    if (p_pi == 0) {
+        return;
+    }
+
+    p_pi->previous_error = 0.0f;
+    p_pi->output = 0.0f;
+}
+
 void pi_init(pi_controller_t *p_pi, float kp, float ki, float ts, float output_min,
              float output_max)
 {
@@ -51,14 +61,4 @@ float pi_update(pi_controller_t *p_pi, float target, float measurement)
     p_pi->output = next_output;
 
     return next_output;
-}
-
-void pi_reset(pi_controller_t *p_pi)
-{
-    if (p_pi == 0) {
-        return;
-    }
-
-    p_pi->previous_error = 0.0f;
-    p_pi->output = 0.0f;
 }

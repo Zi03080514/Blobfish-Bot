@@ -34,7 +34,6 @@
 #include "serial_app.h"
 #include "serial_motion_config.h"
 #include "lsm6dsox_lite.h"
-#include "dma.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -44,15 +43,6 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-/* Bench only: 0 = normal firmware; 1 = timed positive-PWM direction test.
- * Suspend neither CPU nor SysTick during the test. Reset repeats the sequence. */
-#ifndef MOTOR_DIRECTION_TEST
-#define MOTOR_DIRECTION_TEST 0U
-#endif
-#define MOTOR_DIRECTION_TEST_PWM 15
-#if MOTOR_DIRECTION_TEST != 0U && MOTOR_DIRECTION_TEST != 1U
-#error MOTOR_DIRECTION_TEST must be 0 or 1
-#endif
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -67,13 +57,6 @@
 static encoder_t s_encoder_left;
 static encoder_t s_encoder_right;
 static lsm6dsox_t s_imu;
-
-volatile int32_t cal_left_counts = 0;
-volatile int32_t cal_right_counts = 0;
-/* Test stages: 0=normal, 1=wait, 2=left, 3=wait, 4=right, 5=complete. */
-volatile uint32_t motor_direction_test_stage = 0;
-volatile int32_t motor_direction_left_delta = 0;
-volatile int32_t motor_direction_right_delta = 0;
 
 /* USER CODE END PV */
 
@@ -133,9 +116,6 @@ int main(void)
     }
     encoder_init(&s_encoder_left, &htim1);
     encoder_init(&s_encoder_right, &htim4);
-    encoder_set_wheel_parameters(&s_encoder_left, LEFT_WHEEL_DIAMETER_M, LEFT_COUNTS_PER_WHEEL_REV);
-    encoder_set_wheel_parameters(&s_encoder_right, RIGHT_WHEEL_DIAMETER_M,
-                                 RIGHT_COUNTS_PER_WHEEL_REV);
 
     if ((encoder_start(&s_encoder_left) != HAL_OK) || (encoder_start(&s_encoder_right) != HAL_OK) ||
         (HAL_TIM_Base_Start_IT(&htim10) != HAL_OK)) {
@@ -145,29 +125,6 @@ int main(void)
     motor_init_pwm();
     wheel_speed_init(&s_encoder_left, &s_encoder_right);
     wheel_speed_set_target(0, 0);
-#if MOTOR_DIRECTION_TEST
-    /* Run once at boot, before starting serial service. TIM10 continues
-     * sampling encoders but skips PI, so it cannot overwrite these PWM values.
-     * Delays run only in main; interrupts and SysTick remain enabled. */
-    motor_run(0, 0);
-    motor_direction_test_stage = 1U;
-    HAL_Delay(2000U);
-    int32_t left_before = cal_left_counts;
-    motor_direction_test_stage = 2U;
-    motor_run(MOTOR_DIRECTION_TEST_PWM, 0);
-    HAL_Delay(1000U);
-    motor_run(0, 0);
-    motor_direction_left_delta = cal_left_counts - left_before;
-    motor_direction_test_stage = 3U;
-    HAL_Delay(2000U);
-    int32_t right_before = cal_right_counts;
-    motor_direction_test_stage = 4U;
-    motor_run(0, MOTOR_DIRECTION_TEST_PWM);
-    HAL_Delay(1000U);
-    motor_run(0, 0);
-    motor_direction_right_delta = cal_right_counts - right_before;
-    motor_direction_test_stage = 5U;
-#endif
     (void)serial_app_init(&huart6, &s_imu); /* Failed starts are retried in main. */
 
   /* USER CODE END 2 */
@@ -182,8 +139,6 @@ int main(void)
             s_battery_update_tick = HAL_GetTick();
             (void)battery_update();
         }
-
-        serial_app_poll();
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
@@ -244,13 +199,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *p_timer)
     if (p_timer->Instance == TIM10) {
         encoder_sample_all(&s_encoder_left, &s_encoder_right);
         lsm6dsox_update_integration(&s_imu, SERIAL_ENCODER_SAMPLE_PERIOD_S);
-
-      cal_left_counts += encoder_get_speed(&s_encoder_left);
-      cal_right_counts += encoder_get_speed(&s_encoder_right);
-      
-#if !MOTOR_DIRECTION_TEST
         wheel_speed_control10ms();
-#endif
     }
 }
 

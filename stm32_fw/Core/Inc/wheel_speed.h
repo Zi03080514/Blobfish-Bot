@@ -14,7 +14,6 @@
 void wheel_speed_init(encoder_t *p_left_encoder, encoder_t *p_right_encoder);
 
 void wheel_speed_set_target(int32_t left_target, int32_t right_target);
-void wheel_speed_stop(void);
 void wheel_speed_control10ms(void);
 
 int32_t wheel_speed_get_left_target(void);

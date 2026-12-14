@@ -18,13 +18,9 @@
 typedef struct {
     TIM_HandleTypeDef *p_timer;
     volatile int32_t speed_pulses;
-    float wheel_diameter_m;
-    float counts_per_wheel_rev;
 } encoder_t;
 
 void encoder_init(encoder_t *p_encoder, TIM_HandleTypeDef *p_timer);
-void encoder_set_wheel_parameters(encoder_t *p_encoder, float wheel_diameter_m,
-                                  float counts_per_wheel_rev);
 HAL_StatusTypeDef encoder_start(encoder_t *p_encoder);
 void encoder_sample(encoder_t *p_encoder);
 void encoder_sample_all(encoder_t *p_left, encoder_t *p_right);
