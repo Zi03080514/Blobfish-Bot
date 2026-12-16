@@ -15,6 +15,7 @@ def generate_launch_description() -> LaunchDescription:
     pkg_share = get_package_share_directory('blobfish_base')
     default_amcl_params = os.path.join(pkg_share, 'config', 'amcl.yaml')
     default_joy_params = os.path.join(pkg_share, 'config', 'teleop_joy.yaml')
+    default_roam_params = os.path.join(pkg_share, 'config', 'amcl_roam.yaml')
     urdf_path = os.path.join(pkg_share, 'urdf', 'blobfish_bot.urdf')
     with open(urdf_path, 'r', encoding='utf-8') as urdf_file:
         robot_description = urdf_file.read()
@@ -28,6 +29,7 @@ def generate_launch_description() -> LaunchDescription:
     use_lidar_arg = DeclareLaunchArgument('use_lidar', default_value='true')
     use_foxglove_arg = DeclareLaunchArgument('use_foxglove', default_value='true')
     use_joy_arg = DeclareLaunchArgument('use_joy', default_value='false')
+    use_auto_roam_arg = DeclareLaunchArgument('use_auto_roam', default_value='false')
     use_safety_stop_arg = DeclareLaunchArgument('use_safety_stop', default_value='true')
     auto_global_loc_arg = DeclareLaunchArgument(
         'auto_global_localization', default_value='true'
@@ -39,6 +41,10 @@ def generate_launch_description() -> LaunchDescription:
     joy_params_arg = DeclareLaunchArgument(
         'joy_params_file',
         default_value=default_joy_params,
+    )
+    roam_params_arg = DeclareLaunchArgument(
+        'roam_params_file',
+        default_value=default_roam_params,
     )
 
     base_driver = IncludeLaunchDescription(
@@ -157,6 +163,25 @@ def generate_launch_description() -> LaunchDescription:
         condition=IfCondition(LaunchConfiguration('use_joy')),
     )
 
+    amcl_roam_node = Node(
+        package='blobfish_base',
+        executable='amcl_roam_node',
+        name='amcl_roam_node',
+        output='screen',
+        parameters=[LaunchConfiguration('roam_params_file')],
+        remappings=[
+            (
+                'cmd_vel',
+                PythonExpression([
+                    "'cmd_vel_raw' if '",
+                    LaunchConfiguration('use_safety_stop'),
+                    "'.lower() == 'true' else 'cmd_vel'",
+                ]),
+            )
+        ],
+        condition=IfCondition(LaunchConfiguration('use_auto_roam')),
+    )
+
     return LaunchDescription([
         map_arg,
         port_arg,
@@ -164,10 +189,12 @@ def generate_launch_description() -> LaunchDescription:
         use_lidar_arg,
         use_foxglove_arg,
         use_joy_arg,
+        use_auto_roam_arg,
         use_safety_stop_arg,
         auto_global_loc_arg,
         amcl_params_arg,
         joy_params_arg,
+        roam_params_arg,
         base_driver,
         robot_state_publisher,
         rplidar,
@@ -179,4 +206,5 @@ def generate_launch_description() -> LaunchDescription:
         safety_stop_node,
         joy_node,
         teleop_joy_node,
+        amcl_roam_node,
     ])

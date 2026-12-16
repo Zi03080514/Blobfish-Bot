@@ -13,6 +13,7 @@ from std_msgs.msg import Bool, Float32, String
 
 _SIOCGIFADDR = 0x8915
 _SKIP_IFACE_PREFIXES = ('lo', 'docker', 'br-', 'veth', 'podman', 'virbr')
+_SUCCESS_STATUSES = ('LOCALIZED', 'GOAL REACHED')
 
 
 @dataclass
@@ -126,6 +127,7 @@ def _draw_face_box(
     look_x: int = 0,
     blink: bool = False,
     alert: bool = False,
+    happy: bool = False,
     sleepy: bool = False,
     moving: bool = False,
 ) -> None:
@@ -143,6 +145,15 @@ def _draw_face_box(
             else:
                 draw.line([(ex + 3, eye_y - 3), (ex - 2, eye_y), (ex + 3, eye_y + 3)], fill=255, width=2)
         draw.rounded_rectangle((cx - 6, mouth_y - 2, cx + 6, mouth_y + 2), radius=2, fill=255)
+        return
+
+    if happy:
+        for ex in (cx - eye_dx, cx + eye_dx):
+            if blink:
+                draw.line([(ex - 4, eye_y), (ex + 4, eye_y)], fill=255, width=2)
+            else:
+                draw.ellipse((ex - 3, eye_y - 3, ex + 3, eye_y + 3), fill=255)
+        draw.arc((cx - 8, mouth_y - 9, cx + 8, mouth_y + 5), start=10, end=170, fill=255, width=2)
         return
 
     if sleepy:
@@ -240,6 +251,8 @@ def render_main_ui(
     # Body left: minimalist kaomoji face box
     odom_fresh = state.last_odom_time > 0.0 and (now - state.last_odom_time) <= 2.0
     blocked_active = state.obstacle_blocked and (now - state.last_blocked_time) <= 2.0
+    custom_active = bool(state.custom_status) and (now - state.last_status_time) <= 5.0
+    success_active = custom_active and state.custom_status.upper() in _SUCCESS_STATUSES
     low_batt = 0.0 < voltage < state.low_battery_voltage
     moving = odom_fresh and (abs(state.vx) > 0.01 or abs(state.wz) > 0.05)
 
@@ -260,7 +273,8 @@ def render_main_ui(
         look_x=look_x,
         blink=blink,
         alert=blocked_active,
-        sleepy=low_batt and not blocked_active,
+        happy=success_active and not blocked_active,
+        sleepy=low_batt and not blocked_active and not success_active,
         moving=moving,
     )
 
@@ -269,7 +283,13 @@ def render_main_ui(
     if blocked_active:
         draw.rounded_rectangle((rx, 24, width - 4, 43), radius=3, fill=255)
         draw.text((rx + 8, 25), 'OBSTACLE STOP', font=fonts.status, fill=0)
-    elif state.custom_status and (now - state.last_status_time) <= 5.0:
+    elif success_active:
+        label = state.custom_status.upper()[:16]
+        draw.rounded_rectangle((rx, 24, width - 4, 43), radius=3, fill=255)
+        label_w = draw.textlength(label, font=fonts.status)
+        label_x = int(rx + (width - 4 - rx - label_w) / 2)
+        draw.text((label_x, 25), label, font=fonts.status, fill=0)
+    elif custom_active:
         draw.text((rx, 25), state.custom_status[:16], font=fonts.status, fill=255)
     elif low_batt:
         draw.rounded_rectangle((rx, 24, width - 4, 43), radius=3, fill=220)

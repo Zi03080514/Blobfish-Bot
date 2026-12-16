@@ -1,0 +1,24 @@
+amcl_roam_node:
+  ros__parameters:
+    control_rate_hz: 15.0
+    startup_delay: 1.5
+    scan_timeout: 0.5
+    min_valid_range: 0.10
+
+    front_half_angle_deg: 30.0
+    side_max_angle_deg: 95.0
+    turn_trigger_dist: 0.55
+    turn_clear_dist: 0.68
+    min_turn_time: 0.45
+    max_turn_time: 4.0
+
+    linear_speed: 0.16
+    turn_speed: 0.60
+    centering_gain: 0.25
+    max_centering_wz: 0.20
+
+    min_explore_time: 4.0
+    min_amcl_updates: 5
+    max_std_xy: 0.08
+    max_std_yaw: 0.12
+    converge_hold_time: 1.5
